@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNIPACT — Assumption University</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        obsidian: '#111111',
+                        graphite: '#2E2E2E',
+                        surface: '#F6F6F6',
+                        borderlight: '#E5E5E5'
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; background-color: #F6F6F6; color: #111111; }
+        .drawer-transition { transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+        .bar-fill { transition: width 0.4s ease; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="login-screen" class="min-h-screen w-full flex flex-col items-center justify-center p-4 bg-surface">
+        <div class="w-full max-w-md">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-obsidian text-white font-bold text-lg mb-4 shadow-sm">UP</div>
+                <h1 class="text-2xl font-bold text-obsidian tracking-tight">UNIPACT</h1>
+                <p class="text-sm font-medium text-neutral-600 mt-1">Professional Academic Collaboration Platform</p>
+                <p class="text-xs text-neutral-500 mt-2">Verified university accounts · No personal contacts required.</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-borderlight shadow-sm p-6 sm:p-8">
+                <form onsubmit="handleLogin(event)" class="space-y-5">
+                    <div>
+                        <label for="login-id" class="block text-xs font-semibold text-neutral-700 mb-1.5">Student / Faculty ID</label>
+                        <input id="login-id" type="text" placeholder="e.g., 6610428 or PROF-204 (optional)"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-borderlight bg-surface text-sm text-obsidian focus:outline-none focus:border-obsidian focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label for="login-password" class="block text-xs font-semibold text-neutral-700 mb-1.5">Password</label>
+                        <div class="relative">
+                            <input id="login-password" type="password" placeholder="Any password or blank in prototype mode"
+                                class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-borderlight bg-surface text-sm text-obsidian focus:outline-none focus:border-obsidian focus:bg-white">
+                            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-obsidian p-1" aria-label="Toggle password visibility">
+                                <i id="password-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-700 mb-2">Role</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" id="role-btn-student" onclick="selectLoginRole('student')"
+                                class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-obsidian bg-obsidian text-white text-xs font-semibold transition">
+                                <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                                <span>Student</span>
+                            </button>
+                            <button type="button" id="role-btn-professor" onclick="selectLoginRole('professor')"
+                                class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-borderlight bg-white text-neutral-700 hover:border-obsidian/40 text-xs font-semibold transition">
+                                <i data-lucide="briefcase" class="w-4 h-4"></i>
+                                <span>Professor</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 rounded-xl bg-obsidian text-white text-sm font-semibold hover:bg-graphite transition flex items-center justify-center gap-2">
+                        <span>Sign In</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+
+                    <p class="text-[11px] text-neutral-500 text-center">Prototype mode: accepts any ID/password (even blank).</p>
+                </form>
+
+                <div class="mt-6 pt-5 border-t border-borderlight">
+                    <p class="text-[11px] font-medium text-neutral-400 text-center uppercase tracking-wider mb-3">Quick Demo Fill</p>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <button type="button" onclick="fillDemo('student')" class="flex-1 py-2 px-3 rounded-lg bg-surface border border-borderlight hover:border-obsidian text-[11px] font-medium text-obsidian transition">
+                            Demo Student (6610428)
+                        </button>
+                        <button type="button" onclick="fillDemo('professor')" class="flex-1 py-2 px-3 rounded-lg bg-surface border border-borderlight hover:border-obsidian text-[11px] font-medium text-obsidian transition">
+                            Demo Professor (PROF-204)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. APP SHELL -->
+    <div id="app-shell" class="hidden h-screen overflow-hidden flex flex-col md:flex-row w-full">
+        <div id="sidebar-overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/40 z-30 hidden md:hidden"></div>
+
+        <aside id="sidebar" class="fixed md:static inset-y-0 left-0 w-64 bg-obsidian text-white flex flex-col z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-200 shrink-0">
+            <div class="p-5 border-b border-white/10 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-white text-obsidian flex items-center justify-center font-bold text-sm">UP</div>
+                    <div>
+                        <div class="font-semibold text-sm">UNIPACT</div>
+                        <div id="sidebar-role-label" class="text-[11px] text-neutral-400">Student Workspace</div>
+                    </div>
+                </div>
+                <button onclick="toggleMobileSidebar()" class="md:hidden text-neutral-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <nav id="sidebar-nav" class="flex-1 p-3 space-y-1 overflow-y-auto"></nav>
+
+            <div class="p-4 border-t border-white/10 space-y-2.5">
+                <div class="flex items-center gap-3 bg-white/5 rounded-xl p-2.5">
+                    <div id="sidebar-avatar" class="w-9 h-9 rounded-full bg-white text-obsidian font-semibold text-xs flex items-center justify-center shrink-0">SA</div>
+                    <div class="min-w-0 flex-1">
+                        <div id="sidebar-user-name" class="text-xs font-medium text-white truncate">6610428</div>
+                        <div id="sidebar-user-email" class="text-[10px] text-neutral-400 truncate">u6610428@au.edu</div>
+                    </div>
+                </div>
+                <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-white transition">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span>Log Out</span>
+                </button>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+            <header class="h-16 bg-white border-b border-borderlight px-4 md:px-6 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleMobileSidebar()" class="md:hidden p-2 -ml-2 text-neutral-600 hover:bg-neutral-100 rounded-lg">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <h1 id="page-title" class="text-base md:text-lg font-semibold text-obsidian truncate">Dashboard</h1>
+                        <p id="page-subtitle" class="text-[11px] text-neutral-500 hidden sm:block truncate">BUS301 · Group Alpha</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-borderlight text-xs">
+                        <span id="topbar-user-id" class="font-semibold text-obsidian">6610428</span>
+                        <span class="text-neutral-300">|</span>
+                        <span id="topbar-role-badge" class="text-neutral-600 capitalize">Student</span>
+                    </div>
+                    <button onclick="handleLogout()" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-borderlight bg-white hover:border-obsidian text-xs font-medium text-obsidian transition">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span>Log Out</span>
+                    </button>
+                </div>
+            </header>
+
+            <div id="prof-banner" class="hidden bg-obsidian text-white px-4 md:px-6 py-2.5 text-xs flex items-center gap-2 shrink-0">
+                <i data-lucide="eye" class="w-4 h-4 shrink-0 text-neutral-300"></i>
+                <span><strong>Read-Only Professor View</strong> — Observer mode. Contribution tables and activity logs reflect live Student View updates.</span>
+            </div>
+
+            <main id="main-content" class="flex-1 overflow-y-auto p-4 md:p-6"></main>
+        </div>
+    </div>
+
+    <!-- 3. TASK DETAIL DRAWER -->
+    <div id="drawer-backdrop" onclick="closeTaskDrawer()" class="fixed inset-0 bg-black/30 z-40 hidden"></div>
+    <aside id="task-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl z-50 border-l border-borderlight flex flex-col transform translate-x-full drawer-transition">
+        <div class="p-5 border-b border-borderlight flex items-start justify-between gap-4">
+            <div class="min-w-0">
+                <div class="flex items-center gap-2 mb-1">
+                    <span id="drawer-weight" class="px-2 py-0.5 rounded bg-obsidian text-white text-[10px] font-semibold">25%</span>
+                    <span id="drawer-status" class="px-2 py-0.5 rounded bg-surface border border-borderlight text-neutral-700 text-[10px] font-medium">In Progress</span>
+                </div>
+                <h2 id="drawer-title" class="text-base font-semibold text-obsidian">Task Title</h2>
+                <p id="drawer-due" class="text-xs text-neutral-500 mt-1">Due: Today, 18:00</p>
+            </div>
+            <button onclick="closeTaskDrawer()" class="p-1.5 rounded-lg text-neutral-400 hover:text-obsidian hover:bg-surface">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-5 space-y-6">
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Assignees & Split Weights</h3>
+                    <button id="drawer-split-equal-btn" type="button" onclick="splitDrawerEqually()" class="text-[11px] font-semibold text-obsidian underline">Split Equally</button>
+                </div>
+                <div id="drawer-assignee-chips" class="flex flex-wrap gap-1.5 mb-2.5"></div>
+                <div id="drawer-splits-box" class="space-y-1.5 bg-surface p-3 rounded-xl border border-borderlight"></div>
+            </div>
+
+            <div>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">Description</h3>
+                <p id="drawer-desc" class="text-xs text-neutral-700 bg-surface p-3 rounded-xl border border-borderlight"></p>
+            </div>
+
+            <div>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">Evidence & Links</h3>
+                <div id="drawer-evidence" class="space-y-2 mb-3"></div>
+                <div id="drawer-evidence-form" class="flex gap-2">
+                    <input id="evidence-input" type="text" placeholder="Attach file or link..." class="flex-1 px-3 py-2 text-xs rounded-lg border border-borderlight bg-surface focus:outline-none focus:border-obsidian">
+                    <button onclick="addEvidence()" class="px-3 py-2 rounded-lg bg-obsidian text-white text-xs font-medium">Attach</button>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">Majority Review Voting</h3>
+                <div class="p-3.5 rounded-xl bg-surface border border-borderlight">
+                    <div class="flex items-center justify-between text-xs mb-3">
+                        <span class="text-neutral-600">Consensus</span>
+                        <span id="drawer-votes" class="font-semibold text-obsidian">0 Ready · 0 Discuss</span>
+                    </div>
+                    <div id="drawer-vote-buttons" class="grid grid-cols-2 gap-2">
+                        <button onclick="voteTask('ready')" class="py-2 px-3 rounded-lg bg-obsidian text-white text-xs font-medium">Ready to Submit</button>
+                        <button onclick="voteTask('discuss')" class="py-2 px-3 rounded-lg bg-white border border-borderlight text-obsidian text-xs font-medium">Needs Discussion</button>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">Comments (<span id="drawer-comment-count">0</span>)</h3>
+                <div id="drawer-comments" class="space-y-2.5 mb-3"></div>
+                <div id="drawer-comment-form" class="flex gap-2">
+                    <input id="comment-input" type="text" placeholder="Add a comment..." class="flex-1 px-3 py-2 text-xs rounded-lg border border-borderlight bg-surface focus:outline-none focus:border-obsidian" onkeypress="if(event.key==='Enter') postComment()">
+                    <button onclick="postComment()" class="px-3.5 py-2 rounded-lg bg-obsidian text-white text-xs font-medium">Send</button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 4. ADD TASK MODAL -->
+    <div id="add-task-modal" class="fixed inset-0 bg-black/40 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-borderlight w-full max-w-md shadow-xl overflow-hidden">
+            <div class="p-5 border-b border-borderlight flex items-center justify-between">
+                <h3 class="text-base font-semibold text-obsidian">Add Task</h3>
+                <button onclick="closeAddTaskModal()" class="text-neutral-400 hover:text-obsidian"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleAddTask(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-neutral-700 mb-1">Title</label>
+                    <input id="new-task-title" required type="text" placeholder="e.g., Competitor Analysis Deck" class="w-full px-3 py-2 rounded-lg border border-borderlight bg-surface text-sm focus:outline-none focus:border-obsidian">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-700 mb-1">Assignees</label>
+                        <div id="new-task-assignees" class="flex flex-wrap gap-1.5 p-2 rounded-lg border border-borderlight bg-surface items-center"></div>
+                        <div class="flex items-center gap-2 mt-1.5">
+                            <input id="new-task-custom-letter" type="text" maxlength="1" placeholder="A-F" oninput="this.value=this.value.toUpperCase().replace(/[^A-F]/g,'')" class="w-16 px-2 py-1 rounded border border-borderlight bg-surface text-xs font-mono uppercase focus:outline-none focus:border-obsidian">
+                            <button type="button" onclick="addCustomTaskAssignee()" class="px-2.5 py-1 rounded border border-borderlight bg-white hover:border-obsidian text-[11px] font-medium text-obsidian">+ Add Letter</button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-xs font-medium text-neutral-700">Weight (%)</label>
+                            <button type="button" onclick="updateAddTaskPreview()" class="text-[10px] font-semibold text-obsidian underline">Split Equally</button>
+                        </div>
+                        <input id="new-task-weight" required type="number" min="1" max="100" value="15" oninput="updateAddTaskPreview()" class="w-full px-3 py-2 rounded-lg border border-borderlight bg-surface text-sm focus:outline-none focus:border-obsidian">
+                    </div>
+                </div>
+                <div id="new-task-preview" class="p-2.5 rounded-xl bg-surface border border-borderlight text-[11px] text-neutral-700"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-700 mb-1">Due</label>
+                        <input id="new-task-due" required type="text" value="Tomorrow, 17:00" class="w-full px-3 py-2 rounded-lg border border-borderlight bg-surface text-sm focus:outline-none focus:border-obsidian">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-700 mb-1">Subtasks (comma separated)</label>
+                        <input id="new-task-subtasks" type="text" placeholder="Outline, Slides" class="w-full px-3 py-2 rounded-lg border border-borderlight bg-surface text-sm focus:outline-none focus:border-obsidian">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAddTaskModal()" class="px-4 py-2 rounded-lg border border-borderlight text-xs font-medium text-neutral-600">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-obsidian text-white text-xs font-medium">Create</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. CREATE GROUP MODAL -->
+    <div id="create-group-modal" class="fixed inset-0 bg-black/40 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-borderlight w-full max-w-md shadow-xl overflow-hidden">
+            <div class="p-5 border-b border-borderlight flex items-center justify-between">
+                <h3 class="text-base font-semibold text-obsidian">Create Group</h3>
+                <button onclick="closeCreateGroupModal()" class="text-neutral-400 hover:text-obsidian"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleCreateGroup(event)" class="p-5 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-700 mb-1">Course Code</label>
+                        <input id="cg-code" required type="text" placeholder="e.g., BUS301" class="w-full px-3 py-2 rounded-lg border border-borderlight bg-surface text-sm focus:outline-none focus:border-obsidian">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-700 mb-1">Section</label>
+                        <input id="cg-section" required type="text" value="SEC-541" placeholder="e.g., SEC-541" class="w-full px-3 py-2 rounded-lg border border-borderlight bg-surface text-sm font-mono uppercase focus:outline-none focus:border-obsidian">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-neutral-700 mb-1">Group Name</label>
+                    <input id="cg-name" required type="text" placeholder="e.g., Group Delta" class="w-full px-3 py-2 rounded-lg border border-borderlight bg-surface text-sm focus:outline-none focus:border-obsidian">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-neutral-700 mb-1">Course Title</label>
+                    <input id="cg-title" required type="text" placeholder="e.g., Marketing Analytics" class="w-full px-3 py-2 rounded-lg border border-borderlight bg-surface text-sm focus:outline-none focus:border-obsidian">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-700 mb-1">Initial Members (optional)</label>
+                        <input id="cg-members" type="text" placeholder="e.g., Student A, Student B" class="w-full px-3 py-2 rounded-lg border border-borderlight bg-surface text-sm focus:outline-none focus:border-obsidian">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-neutral-700 mb-1">Notes (optional)</label>
+                        <input id="cg-notes" type="text" placeholder="e.g., Internal due -1h" class="w-full px-3 py-2 rounded-lg border border-borderlight bg-surface text-sm focus:outline-none focus:border-obsidian">
+                    </div>
+                </div>
+                <div class="p-3 rounded-xl bg-surface border border-borderlight flex items-center justify-between">
+                    <span class="text-xs text-neutral-600">Auto-generated Code</span>
+                    <span id="cg-preview-code" class="font-mono text-xs font-bold text-obsidian bg-white px-2.5 py-1 rounded border border-borderlight">AU-0000</span>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeCreateGroupModal()" class="px-4 py-2 rounded-lg border border-borderlight text-xs font-medium text-neutral-600">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-obsidian text-white text-xs font-medium">Create Group</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 6. JOIN GROUP MODAL -->
+    <div id="join-group-modal" class="fixed inset-0 bg-black/40 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-borderlight w-full max-w-md shadow-xl overflow-hidden">
+            <div class="p-5 border-b border-borderlight flex items-center justify-between">
+                <h3 class="text-base font-semibold text-obsidian">Join Group</h3>
+                <button onclick="closeJoinGroupModal()" class="text-neutral-400 hover:text-obsidian"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleJoinGroup(event)" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-neutral-700 mb-1">Invite / Group Code</label>
+                    <input id="jg-code" required type="text" oninput="updateJoinPreview()" placeholder="e.g., AU-4092 or MKT-2026" class="w-full px-3 py-2 rounded-lg border border-borderlight bg-surface text-sm font-mono uppercase focus:outline-none focus:border-obsidian">
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="selectJoinPreset('AU-4092')" class="px-2.5 py-1 rounded-lg bg-surface border border-borderlight hover:border-obsidian text-[11px] font-mono font-semibold text-obsidian">AU-4092</button>
+                    <button type="button" onclick="selectJoinPreset('MKT-2026')" class="px-2.5 py-1 rounded-lg bg-surface border border-borderlight hover:border-obsidian text-[11px] font-mono font-semibold text-obsidian">MKT-2026</button>
+                </div>
+                <div id="jg-preview" class="p-3 rounded-xl bg-surface border border-borderlight text-xs text-neutral-600">
+                    Enter or select a sample code to preview course and section metadata.
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeJoinGroupModal()" class="px-4 py-2 rounded-lg border border-borderlight text-xs font-medium text-neutral-600">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-obsidian text-white text-xs font-medium">Join Group</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'au_academic_collab_v5';
+        const MEMBER_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const JOIN_PRESETS = {
+            'AU-4092': { id: 'FIN302', section: 'SEC-541', title: 'Corporate Finance Study', name: 'Group Omega' },
+            'MKT-2026': { id: 'MKT401', section: 'SEC-542', title: 'Brand Strategy Pitch', name: 'Group Nova' }
+        };
+
+        function memberLabel(letter) {
+            const clean = String(letter || 'A').toUpperCase().replace(/[^A-F]/g, '') || 'A';
+            return `Member ${clean}`;
+        }
+
+        function memberEmail(letter) {
+            const clean = String(letter || 'A').toLowerCase().replace(/[^a-f]/g, '') || 'a';
+            return `member.${clean}@au.edu`;
+        }
+
+        function buildMembersFromCount(count) {
+            const n = Math.min(6, Math.max(1, Number(count) || 4));
+            return MEMBER_LETTERS.slice(0, n).map(letter => ({
+                id: memberLabel(letter),
+                letter,
+                initials: letter,
+                email: memberEmail(letter)
+            }));
+        }
+
+        function escapeHTML(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function createDefaultState() {
+            return {
+                session: {
+                    loggedIn: false,
+                    userId: '',
+                    role: 'student',
+                    loginRoleSelected: 'student',
+                    activeView: 'home',
+                    selectedProfGroup: 'Group Alpha',
+                    selectedProfSection: 'ALL',
+                    finalReviewEnabled: false
+                },
+                members: buildMembersFromCount(6),
+                groups: [
+                    { id: 'BUS301', section: 'SEC-541', title: 'Marketing Project', name: 'Group Alpha', role: 'Leader', myLetter: 'A', nextJoinIndex: 1, code: 'AU-3011', membersCount: 4, notes: 'Internal deadline 1h early', due: 'Nov 28, 22:00', progress: 70 },
+                    { id: 'COM210', section: 'SEC-542', title: 'Media Campaign', name: 'Group Beta', role: 'Member', myLetter: 'B', nextJoinIndex: 2, code: 'AU-2104', membersCount: 5, notes: 'Majority approval required', due: 'Dec 02, 22:00', progress: 60 },
+                    { id: 'MGT220', section: 'SEC-541', title: 'Case Study', name: 'Group Gamma', role: 'Member', myLetter: 'C', nextJoinIndex: 3, code: 'AU-2209', membersCount: 4, notes: 'Slides finalized', due: 'Dec 05, 22:00', progress: 90 }
+                ],
+                activeGroupName: 'Group Alpha',
+                tasks: [
+                    {
+                        id: 't1',
+                        groupName: 'Group Alpha',
+                        title: 'Design Presentation Slides',
+                        description: '12-slide final deck covering positioning and campaign mockups.',
+                        assignees: ['Member A', 'Member B'],
+                        splits: { 'Member A': 15, 'Member B': 10 },
+                        weight: 25,
+                        completed: true,
+                        status: 'Ready to Submit',
+                        due: 'Today, 18:00',
+                        subtasks: ['Cover & agenda', 'Campaign mockups'],
+                        evidence: [{ name: 'Presentation_v2.pptx', meta: '12.4 MB' }],
+                        votes: { ready: 3, discuss: 0 },
+                        comments: [{ author: 'Member B', time: '14:20', text: 'Slide 5 looks crisp.' }]
+                    },
+                    {
+                        id: 't2',
+                        groupName: 'Group Alpha',
+                        title: 'Market Research & Survey Data',
+                        description: 'Survey summary from 120 AU students.',
+                        assignees: ['Member B', 'Member C'],
+                        splits: { 'Member B': 10, 'Member C': 10 },
+                        weight: 20,
+                        completed: true,
+                        status: 'Ready to Submit',
+                        due: 'Nov 25, 20:00',
+                        subtasks: ['Clean CSV', 'Summary charts'],
+                        evidence: [{ name: 'Survey_AU.xlsx', meta: '3.1 MB' }],
+                        votes: { ready: 3, discuss: 0 },
+                        comments: []
+                    },
+                    {
+                        id: 't2b',
+                        groupName: 'Group Alpha',
+                        title: 'Survey Appendix Formatting (Subtask)',
+                        description: 'Unfinished 5% subtask ready for Final Group Review reassignment.',
+                        assignees: ['Member B'],
+                        splits: { 'Member B': 5 },
+                        weight: 5,
+                        completed: false,
+                        status: 'Unfinished',
+                        due: 'Today, 19:00',
+                        subtasks: [],
+                        evidence: [],
+                        votes: { ready: 0, discuss: 1 },
+                        comments: []
+                    },
+                    {
+                        id: 't3',
+                        groupName: 'Group Alpha',
+                        title: 'Draft Executive Report',
+                        description: '6-page executive summary with citations.',
+                        assignees: ['Member C'],
+                        splits: { 'Member C': 25 },
+                        weight: 25,
+                        completed: true,
+                        status: 'Ready to Submit',
+                        due: 'Nov 26, 17:00',
+                        subtasks: ['Executive summary', 'Proofread'],
+                        evidence: [{ name: 'Executive_v3.pdf', meta: '1.8 MB' }],
+                        votes: { ready: 2, discuss: 1 },
+                        comments: []
+                    },
+                    {
+                        id: 't4',
+                        groupName: 'Group Alpha',
+                        title: 'Financial Budget & Risk Slide',
+                        description: 'Unfinished 25% task assigned to Member D.',
+                        assignees: ['Member D'],
+                        splits: { 'Member D': 25 },
+                        weight: 25,
+                        completed: false,
+                        status: 'Unfinished',
+                        due: 'Today, 18:00',
+                        subtasks: ['Ad spend estimate', 'Risk matrix'],
+                        evidence: [],
+                        votes: { ready: 0, discuss: 2 },
+                        comments: []
+                    },
+                    {
+                        id: 't5',
+                        groupName: 'Group Beta',
+                        title: 'Campaign Storyboard',
+                        description: 'Storyboard frames for video ad.',
+                        assignees: ['Member A', 'Member B'],
+                        splits: { 'Member A': 30, 'Member B': 20 },
+                        weight: 50,
+                        completed: true,
+                        status: 'Ready to Submit',
+                        due: 'Dec 01, 18:00',
+                        subtasks: [],
+                        evidence: [{ name: 'Storyboard_v1.pdf', meta: '4.2 MB' }],
+                        votes: { ready: 2, discuss: 0 },
+                        comments: []
+                    },
+                    {
+                        id: 't6',
+                        groupName: 'Group Beta',
+                        title: 'Social Media Content Calendar',
+                        description: 'Unfinished 50% task assigned to Member C.',
+                        assignees: ['Member C'],
+                        splits: { 'Member C': 50 },
+                        weight: 50,
+                        completed: false,
+                        status: 'Unfinished',
+                        due: 'Dec 02, 18:00',
+                        subtasks: [],
+                        evidence: [],
+                        votes: { ready: 0, discuss: 1 },
+                        comments: []
+                    },
+                    {
+                        id: 't7',
+                        groupName: 'Group Gamma',
+                        title: 'Case Analysis & Recommendations',
+                        description: 'Final written case study.',
+                        assignees: ['Member A', 'Member C'],
+                        splits: { 'Member A': 50, 'Member C': 50 },
+                        weight: 100,
+                        completed: true,
+                        status: 'Ready to Submit',
+                        due: 'Dec 05, 18:00',
+                        subtasks: [],
+                        evidence: [{ name: 'CaseStudy_Final.pdf', meta: '2.5 MB' }],
+                        votes: { ready: 3, discuss: 0 },
+                        comments: []
+                    }
+                ],
+                activityLog: [
+                    { time: 'Nov 26 14:45', text: 'Member A & Member B marked Design Presentation Slides ready' },
+                    { time: 'Nov 26 12:10', text: 'Member C uploaded Executive_v3.pdf' },
+                    { time: 'Nov 25 18:00', text: 'Task created: Financial Budget & Risk Slide (25%)' }
+                ]
+            };
+        }
+
+        let state = loadState();
+        let selectedTaskId = null;
+        let addTaskAssignees = ['Member A'];
+        let claimSelections = {};
+        let pendingGroupCode = 'AU-0000';
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return createDefaultState();
+                const parsed = JSON.parse(raw);
+                const def = createDefaultState();
+                return {
+                    ...def,
+                    ...parsed,
+                    session: { ...def.session, ...(parsed.session || {}) },
+                    members: Array.isArray(parsed.members) && parsed.members.length ? parsed.members : def.members,
+                    groups: Array.isArray(parsed.groups) && parsed.groups.length ? parsed.groups : def.groups,
+                    tasks: Array.isArray(parsed.tasks) ? parsed.tasks : def.tasks,
+                    activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : def.activityLog
+                };
+            } catch (err) {
+                return createDefaultState();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (err) {
+                console.warn('Unable to save state:', err);
+            }
+        }
+
+        function addLog(text) {
+            const now = new Date();
+            const time = now.toLocaleString('en-US', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '');
+            state.activityLog.unshift({ time, text });
+            if (state.activityLog.length > 50) state.activityLog.pop();
+        }
+
+        function migrateMemberName(name) {
+            const map = {
+                'Student A': 'Member A',
+                'Student B': 'Member B',
+                'Student C': 'Member C',
+                'Student D': 'Member D'
+            };
+            return map[name] || name;
+        }
+
+        function normalizeTask(task) {
+            if (!task.groupName) task.groupName = 'Group Alpha';
+            const rawList = Array.isArray(task.assignees) && task.assignees.length
+                ? task.assignees.map(migrateMemberName)
+                : ['Member A'];
+            const list = [...new Set(rawList)];
+            task.assignees = list;
+            const weight = Math.max(0, Number(task.weight) || 0);
+            const raw = task.splits || {};
+            const migratedRaw = {};
+            Object.keys(raw).forEach(k => { migratedRaw[migrateMemberName(k)] = raw[k]; });
+            const sum = list.reduce((acc, m) => acc + (Number(migratedRaw[m]) || 0), 0);
+            const splits = {};
+
+            if (sum <= 0 || weight === 0) {
+                const base = Math.floor(weight / list.length);
+                let rem = weight - base * list.length;
+                list.forEach((m, i) => { splits[m] = base + (i < rem ? 1 : 0); });
+            } else {
+                let acc = 0;
+                list.forEach((m, i) => {
+                    if (i === list.length - 1) {
+                        splits[m] = Math.max(0, weight - acc);
+                    } else {
+                        const val = Math.round((Number(migratedRaw[m]) || 0) / sum * weight);
+                        splits[m] = val;
+                        acc += val;
+                    }
+                });
+            }
+            task.splits = splits;
+            return task;
+        }
+
+        function getGroupTasks(groupName) {
+            const target = groupName || state.activeGroupName || 'Group Alpha';
+            return state.tasks.filter(t => (t.groupName || 'Group Alpha') === target);
+        }
+
+        function getGroupMembers(groupName) {
+            const group = state.groups.find(g => g.name === groupName);
+            const count = Math.min(6, Math.max(1, Number(group?.membersCount) || 4));
+            return state.members.slice(0, count);
+        }
+
+        function computeContributions(groupName) {
+            const targetGroup = groupName || state.activeGroupName;
+            const groupMembers = getGroupMembers(targetGroup);
+            const groupTasks = getGroupTasks(targetGroup);
+            const rawCompleted = {};
+            groupMembers.forEach(m => { rawCompleted[m.id] = 0; });
+            let completedWeight = 0;
+
+            groupTasks.forEach(t => {
+                normalizeTask(t);
+                if (t.completed) {
+                    completedWeight += t.weight;
+                    t.assignees.forEach(id => {
+                        rawCompleted[id] = (rawCompleted[id] || 0) + (t.splits[id] || 0);
+                    });
+                }
+            });
+
+            const poolSum = Object.values(rawCompleted).reduce((a, b) => a + b, 0);
+            const normalized = {};
+            if (poolSum > 0) {
+                let acc = 0;
+                groupMembers.forEach((m, idx) => {
+                    if (idx === groupMembers.length - 1) {
+                        normalized[m.id] = Math.max(0, 100 - acc);
+                    } else {
+                        const pct = Math.round((rawCompleted[m.id] / poolSum) * 100);
+                        normalized[m.id] = pct;
+                        acc += pct;
+                    }
+                });
+            } else {
+                groupMembers.forEach(m => { normalized[m.id] = 0; });
+            }
+
+            return {
+                normalized,
+                rawCompleted,
+                completedWeight: Math.min(100, completedWeight),
+                members: groupMembers
+            };
+        }
+
+        function renderAssigneesBadges(task) {
+            return task.assignees.map(id => {
+                const pct = task.splits[id] ?? 0;
+                return `<span class="px-1.5 py-0.5 rounded bg-surface border border-borderlight text-[10px] font-medium text-obsidian">${escapeHTML(id)} · ${pct}%</span>`;
+            }).join(' ');
+        }
+
+        // --- Auth & Session ---
+        function selectLoginRole(role) {
+            state.session.loginRoleSelected = role;
+            const sBtn = document.getElementById('role-btn-student');
+            const pBtn = document.getElementById('role-btn-professor');
+            const active = 'flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-obsidian bg-obsidian text-white text-xs font-semibold transition';
+            const idle = 'flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-borderlight bg-white text-neutral-700 hover:border-obsidian/40 text-xs font-semibold transition';
+            sBtn.className = role === 'student' ? active : idle;
+            pBtn.className = role === 'professor' ? active : idle;
+        }
+
+        function togglePasswordVisibility() {
+            const input = document.getElementById('login-password');
+            const icon = document.getElementById('password-eye-icon');
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            icon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+            lucide.createIcons();
+        }
+
+        function fillDemo(role) {
+            document.getElementById('login-id').value = role === 'student' ? '6610428' : 'PROF-204';
+            document.getElementById('login-password').value = 'demo-pass';
+            selectLoginRole(role);
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const rawId = document.getElementById('login-id').value.trim();
+            const role = state.session.loginRoleSelected === 'professor' ? 'professor' : 'student';
+            state.session.role = role;
+            state.session.userId = rawId || (role === 'professor' ? 'PROF-204' : '6610428');
+            state.session.loggedIn = true;
+            state.session.activeView = role === 'professor' ? 'classview' : 'home';
+            saveState();
+            applySessionShell();
+            renderAll();
+            showToast(`Signed in as ${state.session.userId}`);
+        }
+
+        function handleLogout() {
+            closeTaskDrawer();
+            state.session.loggedIn = false;
+            saveState();
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function applySessionShell() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            const isProf = state.session.role === 'professor';
+            document.getElementById('topbar-user-id').textContent = state.session.userId;
+            document.getElementById('topbar-role-badge').textContent = isProf ? 'Professor' : 'Student';
+            document.getElementById('sidebar-role-label').textContent = isProf ? 'Professor (Read-Only)' : 'Student Workspace';
+            document.getElementById('sidebar-user-name').textContent = state.session.userId;
+            document.getElementById('sidebar-user-email').textContent = isProf ? 'faculty@au.edu' : 'student@au.edu';
+            document.getElementById('sidebar-avatar').textContent = isProf ? 'PR' : 'AU';
+            document.getElementById('prof-banner').classList.toggle('hidden', !isProf);
+        }
+
+        function navigate(view) {
+            state.session.activeView = view;
+            saveState();
+            const sidebar = document.getElementById('sidebar');
+            if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 768) {
+                toggleMobileSidebar();
+            }
+            renderAll();
+        }
+
+        function toggleMobileSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+
+        function renderSidebar() {
+            const nav = document.getElementById('sidebar-nav');
+            const items = state.session.role === 'professor'
+                ? [
+                    { id: 'classview', label: 'Class View', icon: 'layout-dashboard' },
+                    { id: 'history', label: 'Activity Log', icon: 'activity' }
+                ]
+                : [
+                    { id: 'home', label: 'Home', icon: 'home' },
+                    { id: 'groups', label: 'My Groups', icon: 'users' },
+                    { id: 'tasks', label: 'Tasks', icon: 'check-square' },
+                    { id: 'review', label: 'Final Review Mode', icon: 'shield-alert' }
+                ];
+
+            nav.innerHTML = items.map(item => {
+                const active = state.session.activeView === item.id;
+                return `
+                    <button onclick="navigate('${item.id}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition ${active ? 'bg-white text-obsidian' : 'text-neutral-400 hover:text-white hover:bg-white/5'}">
+                        <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                        <span>${item.label}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderContributionBars(groupName) {
+            const { normalized, completedWeight, members } = computeContributions(groupName);
+            return `
+                <div class="space-y-3">
+                    ${members.map(m => {
+                        const pct = normalized[m.id] || 0;
+                        return `
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="font-medium text-obsidian">${escapeHTML(m.id)}</span>
+                                    <span class="font-semibold text-obsidian tabular-nums">${pct}%</span>
+                                </div>
+                                <div class="w-full h-2 bg-surface rounded-full overflow-hidden">
+                                    <div class="bg-obsidian h-full rounded-full bar-fill" style="width:${pct}%"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+                <div class="mt-3 pt-3 border-t border-borderlight flex justify-between text-[11px] text-neutral-500">
+                    <span>Normalized Total: <strong>100%</strong></span>
+                    <span>Completed Weight: <strong>${completedWeight}%</strong></span>
+                </div>
+            `;
+        }
+
+        function renderHomeView() {
+            const { completedWeight } = computeContributions();
+            const activeGroup = state.groups.find(g => g.name === state.activeGroupName) || state.groups[0];
+            const pending = state.tasks.filter(t => !t.completed);
+
+            return `
+                <div class="max-w-6xl mx-auto space-y-6">
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white rounded-2xl border border-borderlight p-4">
+                            <div class="text-xs text-neutral-500">Groups</div>
+                            <div class="text-2xl font-bold text-obsidian mt-1">${state.groups.length}</div>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-borderlight p-4">
+                            <div class="text-xs text-neutral-500">Completed Weight</div>
+                            <div class="text-2xl font-bold text-obsidian mt-1">${completedWeight}%</div>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-borderlight p-4">
+                            <div class="text-xs text-neutral-500">Pending Tasks</div>
+                            <div class="text-2xl font-bold text-obsidian mt-1">${pending.length}</div>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-borderlight p-4">
+                            <div class="text-xs text-neutral-500">Active Group</div>
+                            <div class="text-base font-bold text-obsidian mt-2 truncate">${escapeHTML(activeGroup.name)}</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="bg-white rounded-2xl border border-borderlight p-6 space-y-3">
+                            <h2 class="text-sm font-semibold text-obsidian">${escapeHTML(activeGroup.id)} · ${escapeHTML(activeGroup.name)}</h2>
+                            <p class="text-xs text-neutral-500">${escapeHTML(activeGroup.title)} · Due ${escapeHTML(activeGroup.due)}</p>
+                            <div class="flex gap-2 pt-2">
+                                <button onclick="navigate('tasks')" class="flex-1 py-2 rounded-xl bg-obsidian text-white text-xs font-medium">Open Tasks</button>
+                                <button onclick="navigate('groups')" class="flex-1 py-2 rounded-xl border border-borderlight text-xs font-medium text-obsidian">My Groups</button>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-2 bg-white rounded-2xl border border-borderlight p-6">
+                            <h2 class="text-sm font-semibold text-obsidian mb-3">Live Contribution Breakdown</h2>
+                            ${renderContributionBars()}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-2xl border border-borderlight p-6">
+                            <h3 class="text-sm font-semibold text-obsidian mb-3">Upcoming Deadlines</h3>
+                            <div class="space-y-2.5">
+                                ${pending.length ? pending.map(t => `
+                                    <div onclick="openTaskDrawer('${escapeHTML(t.id)}')" class="p-3 rounded-xl bg-surface border border-borderlight cursor-pointer hover:border-obsidian flex items-center justify-between gap-2">
+                                        <div>
+                                            <div class="text-xs font-semibold text-obsidian">${escapeHTML(t.title)}</div>
+                                            <div class="text-[11px] text-neutral-500 mt-0.5">${escapeHTML(t.due)}</div>
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded bg-obsidian text-white text-[10px] font-semibold">${t.weight}%</span>
+                                    </div>
+                                `).join('') : '<p class="text-xs text-neutral-400">All tasks completed.</p>'}
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-borderlight p-6">
+                            <h3 class="text-sm font-semibold text-obsidian mb-3">Recent Activity</h3>
+                            <div class="space-y-2.5">
+                                ${state.activityLog.slice(0, 5).map(l => `
+                                    <div class="text-xs border-b border-borderlight pb-2 last:border-0">
+                                        <div class="text-[10px] text-neutral-400">${escapeHTML(l.time)}</div>
+                                        <div class="text-neutral-700">${escapeHTML(l.text)}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderGroupsView() {
+            return `
+                <div class="max-w-6xl mx-auto space-y-6">
+                    <div class="bg-white rounded-2xl border border-borderlight p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-semibold text-obsidian">My Groups (${state.groups.length})</h2>
+                            <p class="text-xs text-neutral-500">Leaders start as A; joining members auto-assign B, C, D, E, F in order.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="openJoinGroupModal()" class="px-4 py-2 rounded-xl border border-obsidian bg-white text-obsidian text-xs font-semibold">Join Group</button>
+                            <button onclick="openCreateGroupModal()" class="px-4 py-2 rounded-xl bg-obsidian text-white text-xs font-semibold">+ Create Group</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        ${state.groups.map(g => {
+                            const active = g.name === state.activeGroupName;
+                            const sec = g.section || 'SEC-541';
+                            const myLetter = g.myLetter || (g.role === 'Leader' ? 'A' : 'B');
+                            return `
+                                <div class="bg-white rounded-2xl border ${active ? 'border-obsidian ring-1 ring-obsidian' : 'border-borderlight'} p-5 flex flex-col justify-between gap-4">
+                                    <div>
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="text-xs font-bold text-obsidian">${escapeHTML(g.id)}</span>
+                                                <span class="px-2 py-0.5 rounded bg-obsidian text-white text-[10px] font-mono font-semibold">${escapeHTML(sec)}</span>
+                                            </div>
+                                            <span class="px-2 py-0.5 rounded bg-surface border border-borderlight text-[10px] font-semibold text-obsidian">You: ${escapeHTML(myLetter)} · ${escapeHTML(g.role)}</span>
+                                        </div>
+                                        <h3 class="text-sm font-semibold text-obsidian mt-1.5">${escapeHTML(g.title)}</h3>
+                                        <p class="text-xs text-neutral-500">${escapeHTML(g.name)} · ${g.membersCount} members</p>
+                                        ${g.notes ? `<p class="text-[11px] text-neutral-500 mt-1.5 italic">Note: ${escapeHTML(g.notes)}</p>` : ''}
+                                        <div class="mt-3 p-2.5 rounded-xl bg-surface border border-borderlight flex items-center justify-between">
+                                            <span class="font-mono text-xs font-bold text-obsidian">${escapeHTML(g.code)}</span>
+                                            <button onclick="copyCode('${escapeHTML(g.code)}')" class="text-[11px] font-semibold text-obsidian underline">Copy</button>
+                                        </div>
+                                    </div>
+                                    <button onclick="openGroup('${escapeHTML(g.name)}')" class="w-full py-2.5 rounded-xl ${active ? 'bg-obsidian text-white' : 'bg-surface border border-borderlight text-obsidian'} text-xs font-semibold">
+                                        ${active ? 'Active Group (Tasks)' : 'Open Group'}
+                                    </button>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderTasksView() {
+            const groupTasks = getGroupTasks(state.activeGroupName);
+            return `
+                <div class="max-w-5xl mx-auto space-y-5">
+                    <div class="bg-white rounded-2xl border border-borderlight p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-sm font-semibold text-obsidian">Tasks · ${escapeHTML(state.activeGroupName)}</h2>
+                            <p class="text-xs text-neutral-500">Multi-student assignments with normalized contribution splits.</p>
+                        </div>
+                        <button onclick="openAddTaskModal()" class="px-4 py-2 rounded-xl bg-obsidian text-white text-xs font-semibold self-start sm:self-center">+ Add Task</button>
+                    </div>
+                    <div class="space-y-3">
+                        ${groupTasks.length ? groupTasks.map(t => {
+                            normalizeTask(t);
+                            return `
+                                <div class="bg-white rounded-2xl border border-borderlight p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div class="flex items-start gap-3 min-w-0">
+                                        <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleComplete('${escapeHTML(t.id)}')" class="mt-1 h-4 w-4 accent-obsidian rounded cursor-pointer">
+                                        <div class="min-w-0">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <button onclick="openTaskDrawer('${escapeHTML(t.id)}')" class="text-sm font-semibold text-obsidian hover:underline text-left ${t.completed ? 'line-through text-neutral-400' : ''}">${escapeHTML(t.title)}</button>
+                                                <span class="px-2 py-0.5 rounded bg-obsidian text-white text-[10px] font-semibold">${t.weight}%</span>
+                                                <span class="px-2 py-0.5 rounded bg-surface border border-borderlight text-[10px] text-neutral-600">${escapeHTML(t.status)}</span>
+                                            </div>
+                                            <p class="text-xs text-neutral-500 mt-1">${escapeHTML(t.description)} · Due ${escapeHTML(t.due)}</p>
+                                            <div class="flex flex-wrap gap-1.5 mt-2">${renderAssigneesBadges(t)}</div>
+                                        </div>
+                                    </div>
+                                    <button onclick="openTaskDrawer('${escapeHTML(t.id)}')" class="px-3 py-1.5 rounded-xl border border-borderlight bg-surface hover:border-obsidian text-xs font-medium text-obsidian shrink-0">Details</button>
+                                </div>
+                            `;
+                        }).join('') : '<div class="bg-white rounded-2xl border border-borderlight p-6 text-xs text-neutral-500">No tasks in this group yet. Click "+ Add Task" to create one.</div>'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function setFinalReviewGroup(name) {
+            state.activeGroupName = name;
+            saveState();
+            renderAll();
+        }
+
+        function renderFinalReviewView() {
+            const activeGroup = state.groups.find(g => g.name === state.activeGroupName) || state.groups[0];
+            const groupTasks = getGroupTasks(activeGroup.name);
+            const groupMembers = getGroupMembers(activeGroup.name);
+            const unfinished = groupTasks.filter(t => !t.completed);
+            const enabled = !!state.session.finalReviewEnabled;
+
+            return `
+                <div class="max-w-5xl mx-auto space-y-5">
+                    <div class="bg-white rounded-2xl border border-borderlight p-5 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <h2 class="text-base font-semibold text-obsidian">Final Group Review Mode</h2>
+                                <p class="text-xs text-neutral-500">Select a group to review unfinished tasks, member contributions, and submit.</p>
+                            </div>
+                            <button onclick="toggleFinalReviewMode()" class="px-4 py-2 rounded-xl text-xs font-semibold transition ${enabled ? 'bg-obsidian text-white' : 'bg-surface border border-obsidian text-obsidian'}">
+                                ${enabled ? 'Review Mode: ON' : 'Enable Review Mode'}
+                            </button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-borderlight">
+                            <span class="text-xs font-semibold text-neutral-500 mr-1">Group:</span>
+                            ${state.groups.map(g => {
+                                const isActive = g.name === activeGroup.name;
+                                return `
+                                    <button type="button" onclick="setFinalReviewGroup('${escapeHTML(g.name)}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${isActive ? 'bg-obsidian text-white border-obsidian' : 'bg-surface text-obsidian border-borderlight hover:border-obsidian'}">
+                                        ${escapeHTML(g.name)} <span class="opacity-70">(${escapeHTML(g.section || 'SEC-541')})</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 space-y-3">
+                            ${unfinished.length ? unfinished.map(t => {
+                                const selected = claimSelections[t.id] || ['Member A'];
+                                return `
+                                    <div class="bg-white rounded-2xl border border-borderlight p-4 space-y-3">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div>
+                                                <div class="text-sm font-semibold text-obsidian">${escapeHTML(t.title)}</div>
+                                                <div class="text-xs text-neutral-500">Currently: ${escapeHTML(t.assignees.join(', '))} · Due ${escapeHTML(t.due)}</div>
+                                            </div>
+                                            <span class="px-2.5 py-1 rounded bg-obsidian text-white text-xs font-semibold">${t.weight}%</span>
+                                        </div>
+                                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-borderlight">
+                                            <div class="flex flex-wrap gap-1.5">
+                                                ${groupMembers.map(m => {
+                                                    const active = selected.includes(m.id);
+                                                    return `<button type="button" onclick="toggleClaimSelection('${escapeHTML(t.id)}', '${escapeHTML(m.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${active ? 'bg-obsidian text-white border-obsidian' : 'bg-surface text-obsidian border-borderlight'}">${escapeHTML(m.letter)}</button>`;
+                                                }).join('')}
+                                            </div>
+                                            <button type="button" ${enabled ? `onclick="claimTask('${escapeHTML(t.id)}')"` : 'disabled'} class="px-3.5 py-1.5 rounded-xl text-xs font-semibold ${enabled ? 'bg-obsidian text-white hover:bg-graphite' : 'bg-neutral-200 text-neutral-500 cursor-not-allowed'}">
+                                                Claim & Complete
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('') : `<div class="bg-white rounded-2xl border border-borderlight p-6 text-xs text-neutral-500">All tasks in ${escapeHTML(activeGroup.name)} are completed.</div>`}
+
+                            ${renderSubmissionCard()}
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-borderlight p-5">
+                            <h3 class="text-sm font-semibold text-obsidian mb-1">Live Contribution Preview</h3>
+                            <p class="text-[11px] text-neutral-500 mb-3">${escapeHTML(activeGroup.name)} · ${groupMembers.length} members</p>
+                            ${renderContributionBars(activeGroup.name)}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSubmissionCard() {
+            const group = state.groups.find(g => g.name === state.activeGroupName) || state.groups[0];
+            const sub = group && group.submission;
+            const attachedItems = [];
+            getGroupTasks(group.name).forEach(t => {
+                (t.evidence || []).forEach(ev => {
+                    attachedItems.push({ taskTitle: t.title, name: ev.name, meta: ev.meta || 'Attached' });
+                });
+            });
+
+            if (sub) {
+                const subFiles = Array.isArray(sub.files) ? sub.files : [];
+                return `
+                    <div class="bg-white rounded-2xl border border-obsidian p-5 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-sm font-semibold text-obsidian">Final Group Submission</div>
+                                <div class="text-xs text-neutral-500">Submitted on ${escapeHTML(sub.time)} by ${escapeHTML(sub.by)} · ${subFiles.length} file(s) from tasks</div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-obsidian text-white text-[11px] font-semibold">Submitted</span>
+                        </div>
+                        <div class="p-3 rounded-xl bg-surface border border-borderlight text-xs space-y-1.5">
+                            ${subFiles.length
+                                ? subFiles.map(f => `<div class="flex items-center justify-between gap-2"><span class="font-semibold text-obsidian break-all">${escapeHTML(f.name)}</span><span class="text-[11px] text-neutral-500 shrink-0">${escapeHTML(f.taskTitle)}</span></div>`).join('')
+                                : '<div class="text-neutral-500">No task files were attached at submission time.</div>'}
+                            ${sub.note ? `<div class="pt-1.5 border-t border-borderlight"><span class="text-neutral-500">Note:</span> <span class="text-neutral-700">${escapeHTML(sub.note)}</span></div>` : ''}
+                        </div>
+                        <button type="button" onclick="reopenSubmission()" class="px-3.5 py-1.5 rounded-xl border border-borderlight bg-white hover:border-obsidian text-xs font-medium text-obsidian">Update Submission</button>
+                    </div>
+                `;
+            }
+
+            return `
+                <form onsubmit="handleSubmitAssignment(event)" class="bg-white rounded-2xl border border-borderlight p-5 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-sm font-semibold text-obsidian">Submit Final Assignment</h3>
+                            <p class="text-xs text-neutral-500">Auto-collected from attached files inside Tasks for ${escapeHTML(state.activeGroupName)}.</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-surface border border-borderlight text-[11px] font-medium text-neutral-600">Draft</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-surface border border-borderlight space-y-1.5 text-xs">
+                        <div class="font-semibold text-obsidian">Files included (${attachedItems.length})</div>
+                        ${attachedItems.length
+                            ? attachedItems.map(item => `<div class="flex items-center justify-between gap-2"><span class="text-neutral-800 break-all">${escapeHTML(item.name)}</span><span class="text-[10px] text-neutral-500 shrink-0">${escapeHTML(item.taskTitle)}</span></div>`).join('')
+                            : '<div class="text-neutral-500">No files attached in Tasks yet. Open any task to attach evidence.</div>'}
+                    </div>
+                    <input id="sub-note" type="text" placeholder="Optional note for professor..." class="w-full px-3 py-2 rounded-xl border border-borderlight bg-surface text-xs focus:outline-none focus:border-obsidian">
+                    <button type="submit" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-obsidian text-white text-xs font-semibold hover:bg-graphite transition">Submit All Task Files</button>
+                </form>
+            `;
+        }
+
+        function handleSubmitAssignment(e) {
+            e.preventDefault();
+            const note = document.getElementById('sub-note').value.trim();
+            const group = state.groups.find(g => g.name === state.activeGroupName);
+            if (!group) return;
+            const files = [];
+            getGroupTasks(group.name).forEach(t => {
+                (t.evidence || []).forEach(ev => {
+                    files.push({ taskTitle: t.title, name: ev.name, meta: ev.meta || 'Attached' });
+                });
+            });
+            const now = new Date();
+            const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            group.submission = {
+                files,
+                note,
+                by: state.session.userId || 'Member A',
+                time: `Today ${time}`
+            };
+            addLog(`Submitted final assignment for ${group.name} (${files.length} task file(s))`);
+            saveState();
+            renderAll();
+            showToast(`Submitted ${files.length} task file(s)!`);
+        }
+
+        function reopenSubmission() {
+            const group = state.groups.find(g => g.name === state.activeGroupName);
+            if (!group) return;
+            delete group.submission;
+            saveState();
+            renderAll();
+        }
+
+        function getUniqueSections() {
+            const set = new Set();
+            state.groups.forEach(g => {
+                set.add((g.section || 'SEC-541').toUpperCase());
+            });
+            return ['ALL', ...Array.from(set).sort()];
+        }
+
+        function setProfSection(sec) {
+            state.session.selectedProfSection = (sec || 'ALL').toUpperCase();
+            const filtered = state.session.selectedProfSection === 'ALL'
+                ? state.groups
+                : state.groups.filter(g => (g.section || 'SEC-541').toUpperCase() === state.session.selectedProfSection);
+            if (filtered.length && !filtered.some(g => g.name === state.session.selectedProfGroup)) {
+                state.session.selectedProfGroup = filtered[0].name;
+            }
+            saveState();
+            renderAll();
+        }
+
+        function renderProfessorView() {
+            const { normalized, completedWeight } = computeContributions();
+            const sections = getUniqueSections();
+            const selectedSec = state.session.selectedProfSection || 'ALL';
+            const filteredGroups = selectedSec === 'ALL'
+                ? state.groups
+                : state.groups.filter(g => (g.section || 'SEC-541').toUpperCase() === selectedSec);
+            const activeProfGroup = filteredGroups.find(g => g.name === state.session.selectedProfGroup) || filteredGroups[0] || state.groups[0];
+
+            const sectionCounts = state.groups.reduce((acc, g) => {
+                const s = (g.section || 'SEC-541').toUpperCase();
+                acc[s] = (acc[s] || 0) + 1;
+                return acc;
+            }, {});
+
+            return `
+                <div class="max-w-6xl mx-auto space-y-6">
+                    <div class="bg-white rounded-2xl border border-borderlight p-4 space-y-3">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-xs font-semibold text-neutral-500 mr-1">Section:</span>
+                                ${sections.map(sec => {
+                                    const active = selectedSec === sec;
+                                    const count = sec === 'ALL' ? state.groups.length : (sectionCounts[sec] || 0);
+                                    return `
+                                        <button onclick="setProfSection('${escapeHTML(sec)}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${active ? 'bg-obsidian text-white border-obsidian' : 'bg-surface text-obsidian border-borderlight hover:border-obsidian'}">
+                                            ${sec === 'ALL' ? 'All Sections' : escapeHTML(sec)} <span class="opacity-70">(${count})</span>
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select onchange="state.session.selectedProfSection=this.value; setProfSection(this.value);" class="px-3 py-1.5 rounded-lg border border-borderlight bg-surface text-xs font-semibold text-obsidian">
+                                    ${sections.map(sec => `<option value="${escapeHTML(sec)}" ${selectedSec === sec ? 'selected' : ''}>${sec === 'ALL' ? 'All Sections' : escapeHTML(sec)}</option>`).join('')}
+                                </select>
+                                <select onchange="state.session.selectedProfGroup=this.value; saveState(); renderAll();" class="px-3 py-1.5 rounded-lg border border-borderlight bg-surface text-xs font-semibold text-obsidian">
+                                    ${filteredGroups.map(g => `<option value="${escapeHTML(g.name)}" ${activeProfGroup && activeProfGroup.name === g.name ? 'selected' : ''}>${escapeHTML(g.id)} · ${escapeHTML(g.section || 'SEC-541')} · ${escapeHTML(g.name)}</option>`).join('')}
+                                </select>
+                                <button onclick="exportCSV()" class="px-4 py-1.5 rounded-xl bg-obsidian text-white text-xs font-semibold">Export CSV (${selectedSec === 'ALL' ? 'All' : escapeHTML(selectedSec)})</button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                            <div class="p-3 rounded-xl bg-surface border border-borderlight">
+                                <div class="text-[10px] text-neutral-500">Sections</div>
+                                <div class="text-base font-bold text-obsidian">${Object.keys(sectionCounts).length}</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-surface border border-borderlight">
+                                <div class="text-[10px] text-neutral-500">Groups in Filter</div>
+                                <div class="text-base font-bold text-obsidian">${filteredGroups.length}</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-surface border border-borderlight">
+                                <div class="text-[10px] text-neutral-500">Selected Section</div>
+                                <div class="text-base font-bold text-obsidian">${selectedSec === 'ALL' ? 'All' : escapeHTML(selectedSec)}</div>
+                            </div>
+                            <div class="p-3 rounded-xl bg-surface border border-borderlight">
+                                <div class="text-[10px] text-neutral-500">Completed Weight</div>
+                                <div class="text-base font-bold text-obsidian">${completedWeight}%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        ${filteredGroups.map(g => {
+                            const isSelected = activeProfGroup && g.name === activeProfGroup.name;
+                            const isSub = !!g.submission;
+                            return `
+                                <button onclick="state.session.selectedProfGroup='${escapeHTML(g.name)}'; saveState(); renderAll();" class="text-left bg-white rounded-2xl border ${isSelected ? 'border-obsidian ring-1 ring-obsidian' : 'border-borderlight'} p-4 transition hover:border-obsidian">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-obsidian">${escapeHTML(g.id)}</span>
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="px-2 py-0.5 rounded ${isSub ? 'bg-obsidian text-white' : 'bg-surface border border-borderlight text-neutral-500'} text-[10px] font-semibold">${isSub ? 'Submitted' : 'Draft'}</span>
+                                            <span class="px-2 py-0.5 rounded bg-obsidian text-white text-[10px] font-mono font-semibold">${escapeHTML(g.section || 'SEC-541')}</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-sm font-semibold text-obsidian mt-1">${escapeHTML(g.name)}</div>
+                                    <div class="text-xs text-neutral-500">${escapeHTML(g.title)} · ${g.membersCount} members</div>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-white rounded-2xl border border-borderlight p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-sm font-semibold text-obsidian">Contribution Breakdown · ${escapeHTML(activeProfGroup ? activeProfGroup.name : '')} <span class="ml-1 px-2 py-0.5 rounded bg-surface border border-borderlight text-[10px] font-mono">${escapeHTML((activeProfGroup && activeProfGroup.section) || 'SEC-541')}</span></h2>
+                                <span class="text-xs font-semibold text-obsidian">${completedWeight}% Complete</span>
+                            </div>
+                            ${activeProfGroup && activeProfGroup.submission ? `
+                                <div class="mb-4 p-3 rounded-xl bg-surface border border-obsidian text-xs space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-semibold text-obsidian">Submitted (${Array.isArray(activeProfGroup.submission.files) ? activeProfGroup.submission.files.length : 1} file(s))</span>
+                                        <span class="text-[11px] text-neutral-500 shrink-0">${escapeHTML(activeProfGroup.submission.time)}</span>
+                                    </div>
+                                    ${Array.isArray(activeProfGroup.submission.files) && activeProfGroup.submission.files.length
+                                        ? activeProfGroup.submission.files.map(f => `<div class="flex items-center justify-between gap-2 text-neutral-700"><span class="break-all font-medium">${escapeHTML(f.name)}</span><span class="text-[10px] text-neutral-500 shrink-0">${escapeHTML(f.taskTitle)}</span></div>`).join('')
+                                        : (activeProfGroup.submission.link ? `<div class="text-neutral-700 break-all">${escapeHTML(activeProfGroup.submission.link)}</div>` : '<div class="text-neutral-500">No attached files.</div>')}
+                                    ${activeProfGroup.submission.note ? `<div class="text-[11px] text-neutral-500 pt-1 border-t border-borderlight">Note: ${escapeHTML(activeProfGroup.submission.note)}</div>` : ''}
+                                </div>
+                            ` : ''}
+                            <table class="w-full text-left text-xs">
+                                <thead>
+                                    <tr class="border-b border-borderlight text-neutral-500">
+                                        <th class="pb-2">Student</th>
+                                        <th class="pb-2">Email</th>
+                                        <th class="pb-2 text-right">Contribution</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-borderlight">
+                                    ${state.members.map(m => `
+                                        <tr>
+                                            <td class="py-2.5 font-medium text-obsidian">${escapeHTML(m.id)}</td>
+                                            <td class="py-2.5 text-neutral-500">${escapeHTML(m.email)}</td>
+                                            <td class="py-2.5 text-right font-semibold text-obsidian tabular-nums">${normalized[m.id] || 0}%</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-borderlight p-6">
+                            <h3 class="text-sm font-semibold text-obsidian mb-3">Activity Log</h3>
+                            <div class="space-y-2.5 max-h-72 overflow-y-auto">
+                                ${state.activityLog.map(l => `
+                                    <div class="text-xs border-b border-borderlight pb-2 last:border-0">
+                                        <div class="text-[10px] text-neutral-400">${escapeHTML(l.time)}</div>
+                                        <div class="text-neutral-700">${escapeHTML(l.text)}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAll() {
+            renderSidebar();
+            const title = document.getElementById('page-title');
+            const sub = document.getElementById('page-subtitle');
+            const main = document.getElementById('main-content');
+
+            if (state.session.role === 'professor') {
+                if (state.session.activeView === 'history') {
+                    title.textContent = 'Activity Log';
+                    sub.textContent = 'Read-only audit trail';
+                    main.innerHTML = `<div class="max-w-4xl mx-auto bg-white rounded-2xl border border-borderlight p-6 space-y-3">${state.activityLog.map(l => `<div class="text-xs border-b border-borderlight pb-2"><div class="text-[10px] text-neutral-400">${escapeHTML(l.time)}</div><div>${escapeHTML(l.text)}</div></div>`).join('')}</div>`;
+                } else {
+                    title.textContent = 'Class View';
+                    sub.textContent = `${state.session.selectedProfGroup} · Read-Only`;
+                    main.innerHTML = renderProfessorView();
+                }
+            } else {
+                switch (state.session.activeView) {
+                    case 'groups':
+                        title.textContent = 'My Groups';
+                        sub.textContent = 'Create or join course groups';
+                        main.innerHTML = renderGroupsView();
+                        break;
+                    case 'tasks':
+                        title.textContent = 'Tasks';
+                        sub.textContent = state.activeGroupName;
+                        main.innerHTML = renderTasksView();
+                        break;
+                    case 'review':
+                        title.textContent = 'Final Group Review Mode';
+                        sub.textContent = 'Reassign unfinished work & normalize to 100%';
+                        main.innerHTML = renderFinalReviewView();
+                        break;
+                    default:
+                        title.textContent = 'Home';
+                        sub.textContent = 'Personal Academic Dashboard';
+                        main.innerHTML = renderHomeView();
+                        break;
+                }
+            }
+            lucide.createIcons();
+        }
+
+        // --- Task & Drawer Actions ---
+        function toggleComplete(id) {
+            if (state.session.role === 'professor') return;
+            const task = state.tasks.find(t => t.id === id);
+            if (!task) return;
+            task.completed = !task.completed;
+            task.status = task.completed ? 'Ready to Submit' : 'Unfinished';
+            addLog(`${task.title} marked ${task.completed ? 'completed' : 'unfinished'}`);
+            saveState();
+            renderAll();
+        }
+
+        function toggleFinalReviewMode() {
+            state.session.finalReviewEnabled = !state.session.finalReviewEnabled;
+            saveState();
+            renderAll();
+        }
+
+        function toggleClaimSelection(taskId, memberId) {
+            const current = claimSelections[taskId] || ['Member A'];
+            if (current.includes(memberId)) {
+                if (current.length <= 1) return;
+                claimSelections[taskId] = current.filter(m => m !== memberId);
+            } else {
+                claimSelections[taskId] = [...current, memberId];
+            }
+            renderAll();
+        }
+
+        function claimTask(taskId) {
+            const task = state.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            const next = claimSelections[taskId] || ['Member A'];
+            task.assignees = [...next];
+            task.splits = {};
+            normalizeTask(task);
+            task.completed = true;
+            task.status = 'Ready to Submit';
+            addLog(`${next.join(', ')} claimed & completed "${task.title}" (${task.weight}%)`);
+            saveState();
+            showToast(`Claimed ${task.weight}% for ${next.join(', ')}`);
+            renderAll();
+        }
+
+        function openTaskDrawer(id) {
+            selectedTaskId = id;
+            const task = state.tasks.find(t => t.id === id);
+            if (!task) return;
+            normalizeTask(task);
+
+            document.getElementById('drawer-weight').textContent = `${task.weight}%`;
+            document.getElementById('drawer-status').textContent = task.status;
+            document.getElementById('drawer-title').textContent = task.title;
+            document.getElementById('drawer-due').textContent = `Due: ${task.due}`;
+            document.getElementById('drawer-desc').textContent = task.description;
+            document.getElementById('drawer-votes').textContent = `${task.votes.ready} Ready · ${task.votes.discuss} Discuss`;
+            document.getElementById('drawer-comment-count').textContent = task.comments.length;
+
+            const isProf = state.session.role === 'professor';
+            document.getElementById('drawer-split-equal-btn').classList.toggle('hidden', isProf);
+            document.getElementById('drawer-evidence-form').classList.toggle('hidden', isProf);
+            document.getElementById('drawer-vote-buttons').classList.toggle('hidden', isProf);
+            document.getElementById('drawer-comment-form').classList.toggle('hidden', isProf);
+
+            document.getElementById('drawer-assignee-chips').innerHTML = state.members.map(m => {
+                const active = task.assignees.includes(m.id);
+                return `<button type="button" ${isProf ? 'disabled' : `onclick="toggleDrawerAssignee('${escapeHTML(m.id)}')"`} class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${active ? 'bg-obsidian text-white border-obsidian' : 'bg-surface text-obsidian border-borderlight'}">${escapeHTML(m.letter)}</button>`;
+            }).join('');
+
+            document.getElementById('drawer-splits-box').innerHTML = task.assignees.map(id => `
+                <div class="flex items-center justify-between text-xs">
+                    <span class="font-medium text-obsidian">${escapeHTML(id)}</span>
+                    <input type="number" min="0" max="${task.weight}" value="${task.splits[id] || 0}" ${isProf ? 'disabled' : `onchange="updateDrawerSplit('${escapeHTML(id)}', this.value)"`} class="w-16 px-2 py-1 rounded border border-borderlight bg-white text-right text-xs font-semibold">
+                </div>
+            `).join('');
+
+            document.getElementById('drawer-evidence').innerHTML = task.evidence.length
+                ? task.evidence.map(ev => `<div class="p-2.5 rounded-xl bg-surface border border-borderlight text-xs font-medium">${escapeHTML(ev.name)} <span class="text-neutral-400">· ${escapeHTML(ev.meta)}</span></div>`).join('')
+                : '<p class="text-xs text-neutral-400">No evidence attached.</p>';
+
+            document.getElementById('drawer-comments').innerHTML = task.comments.length
+                ? task.comments.map(c => `<div class="p-2.5 rounded-xl bg-surface border border-borderlight text-xs"><div class="font-semibold text-obsidian">${escapeHTML(c.author)} <span class="text-[10px] text-neutral-400 font-normal">${escapeHTML(c.time)}</span></div><div class="text-neutral-700 mt-0.5">${escapeHTML(c.text)}</div></div>`).join('')
+                : '<p class="text-xs text-neutral-400">No comments yet.</p>';
+
+            document.getElementById('drawer-backdrop').classList.remove('hidden');
+            document.getElementById('task-drawer').classList.remove('translate-x-full');
+            lucide.createIcons();
+        }
+
+        function closeTaskDrawer() {
+            document.getElementById('drawer-backdrop').classList.add('hidden');
+            document.getElementById('task-drawer').classList.add('translate-x-full');
+        }
+
+        function toggleDrawerAssignee(memberId) {
+            const task = state.tasks.find(t => t.id === selectedTaskId);
+            if (!task) return;
+            if (task.assignees.includes(memberId)) {
+                if (task.assignees.length <= 1) return;
+                task.assignees = task.assignees.filter(m => m !== memberId);
+                delete task.splits[memberId];
+            } else {
+                task.assignees.push(memberId);
+                task.splits[memberId] = 0;
+            }
+            normalizeTask(task);
+            saveState();
+            openTaskDrawer(task.id);
+            renderAll();
+        }
+
+        function updateDrawerSplit(memberId, value) {
+            const task = state.tasks.find(t => t.id === selectedTaskId);
+            if (!task) return;
+            task.splits[memberId] = Math.max(0, Number(value) || 0);
+            normalizeTask(task);
+            saveState();
+            openTaskDrawer(task.id);
+            renderAll();
+        }
+
+        function splitDrawerEqually() {
+            const task = state.tasks.find(t => t.id === selectedTaskId);
+            if (!task) return;
+            task.splits = {};
+            normalizeTask(task);
+            saveState();
+            openTaskDrawer(task.id);
+            renderAll();
+        }
+
+        function addEvidence() {
+            const input = document.getElementById('evidence-input');
+            const val = input.value.trim();
+            if (!val) return;
+            const task = state.tasks.find(t => t.id === selectedTaskId);
+            if (!task) return;
+            task.evidence.push({ name: val, meta: 'Attached' });
+            input.value = '';
+            addLog(`Attached "${val}" to ${task.title}`);
+            saveState();
+            openTaskDrawer(task.id);
+            renderAll();
+        }
+
+        function voteTask(type) {
+            const task = state.tasks.find(t => t.id === selectedTaskId);
+            if (!task) return;
+            if (type === 'ready') {
+                task.votes.ready += 1;
+                task.status = 'Ready to Submit';
+            } else {
+                task.votes.discuss += 1;
+                task.status = 'Needs Discussion';
+            }
+            addLog(`Voted ${type} on "${task.title}"`);
+            saveState();
+            openTaskDrawer(task.id);
+            renderAll();
+        }
+
+        function postComment() {
+            const input = document.getElementById('comment-input');
+            const text = input.value.trim();
+            if (!text) return;
+            const task = state.tasks.find(t => t.id === selectedTaskId);
+            if (!task) return;
+            const now = new Date();
+            const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            task.comments.push({ author: state.session.userId || 'Student A', time, text });
+            input.value = '';
+            addLog(`Commented on "${task.title}"`);
+            saveState();
+            openTaskDrawer(task.id);
+            renderAll();
+        }
+
+        // --- Add Task Modal ---
+        function openAddTaskModal() {
+            const activeGroup = state.groups.find(g => g.name === state.activeGroupName);
+            const defaultMember = memberLabel(activeGroup?.myLetter || 'A');
+            addTaskAssignees = [defaultMember];
+            document.getElementById('new-task-custom-letter').value = '';
+            renderAddTaskAssignees();
+            updateAddTaskPreview();
+            document.getElementById('add-task-modal').classList.remove('hidden');
+        }
+
+        function closeAddTaskModal() {
+            document.getElementById('add-task-modal').classList.add('hidden');
+        }
+
+        function renderAddTaskAssignees() {
+            document.getElementById('new-task-assignees').innerHTML = state.members.map(m => {
+                const active = addTaskAssignees.includes(m.id);
+                return `<button type="button" onclick="toggleAddTaskAssignee('${escapeHTML(m.id)}')" class="px-2.5 py-1 rounded text-[11px] font-semibold border ${active ? 'bg-obsidian text-white border-obsidian' : 'bg-white text-obsidian border-borderlight'}">${escapeHTML(m.letter)}</button>`;
+            }).join('');
+        }
+
+        function addCustomTaskAssignee() {
+            const input = document.getElementById('new-task-custom-letter');
+            const letter = input.value.trim().toUpperCase().replace(/[^A-F]/g, '');
+            if (!letter) return;
+            const label = memberLabel(letter);
+            if (!addTaskAssignees.includes(label)) {
+                addTaskAssignees.push(label);
+            }
+            input.value = '';
+            renderAddTaskAssignees();
+            updateAddTaskPreview();
+        }
+
+        function toggleAddTaskAssignee(id) {
+            if (addTaskAssignees.includes(id)) {
+                if (addTaskAssignees.length <= 1) return;
+                addTaskAssignees = addTaskAssignees.filter(m => m !== id);
+            } else {
+                addTaskAssignees.push(id);
+            }
+            renderAddTaskAssignees();
+            updateAddTaskPreview();
+        }
+
+        function updateAddTaskPreview() {
+            const weight = Math.max(1, parseInt(document.getElementById('new-task-weight').value, 10) || 1);
+            const base = Math.floor(weight / addTaskAssignees.length);
+            const rem = weight - base * addTaskAssignees.length;
+            const parts = addTaskAssignees.map((id, i) => `${id}: ${base + (i < rem ? 1 : 0)}%`);
+            document.getElementById('new-task-preview').textContent = `Equal split: ${parts.join(' · ')}`;
+        }
+
+        function handleAddTask(e) {
+            e.preventDefault();
+            const title = document.getElementById('new-task-title').value.trim();
+            const weight = Math.max(1, parseInt(document.getElementById('new-task-weight').value, 10) || 10);
+            const due = document.getElementById('new-task-due').value.trim() || 'Tomorrow, 17:00';
+            const subtasks = document.getElementById('new-task-subtasks').value.split(',').map(s => s.trim()).filter(Boolean);
+
+            const task = normalizeTask({
+                id: 't' + Date.now(),
+                groupName: state.activeGroupName,
+                title,
+                description: subtasks.length ? `Subtasks: ${subtasks.join(', ')}` : 'Group task.',
+                assignees: [...addTaskAssignees],
+                splits: {},
+                weight,
+                completed: false,
+                status: 'In Progress',
+                due,
+                subtasks,
+                evidence: [],
+                votes: { ready: 0, discuss: 0 },
+                comments: []
+            });
+            state.tasks.push(task);
+            addLog(`Created task "${title}" (${weight}%)`);
+            saveState();
+            closeAddTaskModal();
+            e.target.reset();
+            renderAll();
+            showToast('Task created');
+        }
+
+        // --- Group Modals ---
+        function openCreateGroupModal() {
+            pendingGroupCode = 'AU-' + Math.floor(1000 + Math.random() * 9000);
+            document.getElementById('cg-preview-code').textContent = pendingGroupCode;
+            document.getElementById('create-group-modal').classList.remove('hidden');
+        }
+
+        function closeCreateGroupModal() {
+            document.getElementById('create-group-modal').classList.add('hidden');
+        }
+
+        function handleCreateGroup(e) {
+            e.preventDefault();
+            const codeId = document.getElementById('cg-code').value.trim().toUpperCase();
+            const section = (document.getElementById('cg-section').value.trim() || 'SEC-541').toUpperCase();
+            const name = document.getElementById('cg-name').value.trim();
+            const title = document.getElementById('cg-title').value.trim();
+            const rawMembers = document.getElementById('cg-members').value.split(',').map(s => s.trim()).filter(Boolean);
+            const notes = document.getElementById('cg-notes').value.trim();
+            const membersCount = rawMembers.length ? Math.max(rawMembers.length, 1) : 4;
+
+            state.groups.unshift({
+                id: codeId,
+                section,
+                title,
+                name,
+                role: 'Leader',
+                myLetter: 'A',
+                nextJoinIndex: 1,
+                code: pendingGroupCode,
+                membersCount,
+                notes,
+                due: 'Dec 15, 22:00',
+                progress: 0
+            });
+            state.activeGroupName = name;
+            addLog(`Created group "${name}" (${codeId} · ${section}, Leader = A, ${pendingGroupCode})`);
+            saveState();
+            closeCreateGroupModal();
+            e.target.reset();
+            document.getElementById('cg-section').value = 'SEC-541';
+            renderAll();
+            showToast(`Created ${name} (You are A)`);
+        }
+
+        function selectJoinPreset(code) {
+            document.getElementById('jg-code').value = code;
+            updateJoinPreview();
+        }
+
+        function updateJoinPreview() {
+            const code = document.getElementById('jg-code').value.trim().toUpperCase();
+            const preview = document.getElementById('jg-preview');
+            if (!code) {
+                preview.textContent = 'Enter or select a sample code to preview course and section metadata.';
+                return;
+            }
+            const existing = state.groups.find(g => g.code === code);
+            const meta = existing || JOIN_PRESETS[code];
+            if (meta) {
+                preview.innerHTML = `<strong class="text-obsidian">${escapeHTML(meta.id)} · ${escapeHTML(meta.section || 'SEC-541')}</strong> — ${escapeHTML(meta.title)} (${escapeHTML(meta.name)})`;
+            } else {
+                preview.innerHTML = `<strong class="text-obsidian">AU200 · SEC-541</strong> — Joined Course Group (Group ${escapeHTML(code)})`;
+            }
+        }
+
+        function openJoinGroupModal() {
+            document.getElementById('jg-code').value = '';
+            updateJoinPreview();
+            document.getElementById('join-group-modal').classList.remove('hidden');
+        }
+
+        function closeJoinGroupModal() {
+            document.getElementById('join-group-modal').classList.add('hidden');
+        }
+
+        function handleJoinGroup(e) {
+            e.preventDefault();
+            const code = document.getElementById('jg-code').value.trim().toUpperCase();
+            if (!code) return;
+            const found = state.groups.find(g => g.code === code);
+            if (found) {
+                const idx = typeof found.nextJoinIndex === 'number' ? found.nextJoinIndex : 1;
+                const assignedLetter = MEMBER_LETTERS[Math.min(idx, MEMBER_LETTERS.length - 1)];
+                found.myLetter = assignedLetter;
+                found.nextJoinIndex = Math.min(idx + 1, MEMBER_LETTERS.length - 1);
+                state.activeGroupName = found.name;
+                addLog(`Joined group ${found.name} as ${assignedLetter} (${code})`);
+                saveState();
+                closeJoinGroupModal();
+                renderAll();
+                showToast(`Joined ${found.name} (You are ${assignedLetter})`);
+            } else {
+                const info = JOIN_PRESETS[code] || { id: 'AU200', section: 'SEC-541', title: 'Joined Course Group', name: `Group ${code}` };
+                const assignedLetter = 'B';
+                state.groups.unshift({ ...info, role: 'Member', myLetter: assignedLetter, nextJoinIndex: 2, code, membersCount: 4, notes: '', due: 'Dec 18, 22:00', progress: 25 });
+                state.activeGroupName = info.name;
+                addLog(`Joined group ${info.name} as ${assignedLetter} (${info.section}, ${code})`);
+                saveState();
+                closeJoinGroupModal();
+                renderAll();
+                showToast(`Joined ${info.name} (You are ${assignedLetter})`);
+            }
+        }
+
+        function openGroup(name) {
+            state.activeGroupName = name;
+            saveState();
+            navigate('tasks');
+        }
+
+        function copyCode(code) {
+            const ta = document.createElement('textarea');
+            ta.value = code;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (_) {}
+            document.body.removeChild(ta);
+            showToast(`Copied ${code}`);
+        }
+
+        function exportCSV() {
+            const { normalized } = computeContributions();
+            const selectedSec = state.session.selectedProfSection || 'ALL';
+            const targetGroups = selectedSec === 'ALL'
+                ? state.groups
+                : state.groups.filter(g => (g.section || 'SEC-541').toUpperCase() === selectedSec);
+
+            const rows = [
+                ['Section Filter', selectedSec],
+                ['Groups Included', targetGroups.map(g => `${g.id}:${g.name}`).join(' | ')],
+                [],
+                ['Student', 'Email', 'Contribution %']
+            ];
+            state.members.forEach(m => rows.push([m.id, m.email, `${normalized[m.id] || 0}%`]));
+
+            const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `UNIPACT_Contribution_Report_${selectedSec}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(`CSV exported (${selectedSec})`);
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'bg-obsidian text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg';
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 2500);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            selectLoginRole(state.session.loginRoleSelected || 'student');
+            if (state.session.loggedIn) {
+                applySessionShell();
+                renderAll();
+            } else {
+                lucide.createIcons();
+            }
+        });
+    </script>
+</body>
+</html>
